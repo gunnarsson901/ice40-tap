@@ -1,0 +1,24 @@
+# =============================================================================
+# Pin Constraint File — LAN8720 RMII + UART TX to Pi
+# All physical pins use the pio3_xx net names from the hardware CSV.
+# =============================================================================
+
+# RMII inputs
+set_io ref_clk    E4   # nINT/RETCLK  50 MHz   J2.3  (pi03_00 / DP00A)
+set_io rxd0       B2   # RXD          dibit 0  J2.6  (pi03_01 / DP00B)
+set_io rxd1       G5   # RX1          dibit 1  J2.5  (pi03_08 / DP04A)
+set_io crs_dv     D2   # CRS_DV                J2.4  (pi03_07 / DP03B)
+
+# RMII outputs
+set_io txen       F5   # TX_EN                 J2.7  (pi03_02 / DP01A)
+set_io txd0       D1   # TXD          dibit 0  J2.9  (pi03_09 / DP04B)
+set_io txd1       B1   # TX1          dibit 1  J2.8  (pi03_03 / DP01B)
+
+# MDIO management (driven idle)
+set_io mdc        F4   # MDC                   J2.11 (pi03_06 / DP03A)
+set_io mdio_out   C1   # MDIO                  J2.10 (pi03_04 / DP02A)
+
+# SPI slave → Pi SPI0 (reuses flash programmer lines, no extra wiring needed)
+set_io -nowarn spi_sck   R11   # Pi GPIO11 SPI0_CLK
+set_io -nowarn spi_cs_n  R12   # Pi GPIO8  SPI0_CE0_N
+set_io -nowarn spi_miso  P12   # Pi GPIO9  SPI0_MISO

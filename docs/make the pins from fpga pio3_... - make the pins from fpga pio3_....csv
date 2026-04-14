@@ -1,0 +1,32 @@
+Funktion,Enhetens Pin,Net Namn (Verilog),FPGA Pin (BGA)
+--- ETHERNET (RMII) ---,,,
+50MHz Klocka,nINT/RETCLK,pio3_00,E4 (GBIN)
+Data In 0,RXD,pio3_01,B2
+Data In 1,RX1,pio3_08,G5
+Carrier Sense,CRS,pio3_07,D2
+TX Enable,TX_EN,pio3_02,F5
+Data Out 0,TXD,pio3_09,D1
+Data Out 1,TX1,pio3_03,B1
+Management Data,MDIO,pio3_04,C1
+Management Clk,MDC,pio3_06,F4
+--- SMI (PI INTERFACE) ---,,,
+SMI Data 0,GPIO 8,pio3_15,F3
+SMI Data 1,GPIO 9,pio3_16,H3
+SMI Data 2,GPIO 10,pio3_17,F2
+SMI Data 3,GPIO 11,pio3_18,H6
+SMI Data 4,GPIO 12,pio3_19,F1
+SMI Data 5,GPIO 13,pio3_20,H4
+SMI Data 6,GPIO 14,pio3_21,G2
+SMI Data 7,GPIO 15,pio3_22,J4
+SMI Address 0,GPIO 0,pio3_23,G1
+SMI Address 1,GPIO 1,pio3_24,J3
+SMI Read (SOE),GPIO 18,pio3_25,G3
+SMI Write (SWE),GPIO 19,pio3_26,K3
+--- SPI FLASH ---,,,
+Flash MOSI,SI,spi_mosi,P11
+Flash MISO,SO,spi_miso,P12
+Flash SCK,SCK,spi_sck,R11
+Flash CDONE,CDONE,spi_cdone,R11
+--- STRÖM ---,,,
+3.3V Power,VCC,—,—
+Ground,GND,—,—
