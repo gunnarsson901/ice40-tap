@@ -8,11 +8,13 @@ SETTINGS_FILE="${SCRIPT_DIR}/.ice_settings"
 # ── Defaults ──────────────────────────────────────────────────────────────────
 PI_HOST="192.168.0.107"
 PI_USER="phoenix"
-SPI_DEV="/dev/spidev0.0"
+SPI_DEV="/dev/spidev4.0"
 SPI_SPEED="1000"
 UART_DEV="/dev/ttyAMA0"
 UART_BAUD="1000000"
 PROJECT="hw"
+CRESET_PIN="24"
+CDONE_PIN="25"
 
 [[ -f "$SETTINGS_FILE" ]] && source "$SETTINGS_FILE"
 
@@ -41,6 +43,8 @@ SPI_SPEED='${SPI_SPEED}'
 UART_DEV='${UART_DEV}'
 UART_BAUD='${UART_BAUD}'
 PROJECT='${PROJECT}'
+CRESET_PIN='${CRESET_PIN}'
+CDONE_PIN='${CDONE_PIN}'
 EOF
 }
 
@@ -80,11 +84,29 @@ do_upload() {
     info "Padding bitstream to 2 MB and flashing via ${SPI_DEV} ..."
     remote "
         set -e
+        # Assert CRESET (low) to put FPGA into SPI slave / config mode
+        if command -v raspi-gpio &>/dev/null; then
+            raspi-gpio set ${CRESET_PIN} op dl
+        fi
+
         dd if=/dev/zero bs=2097152 count=1 of=/tmp/ice_image.bin 2>/dev/null
         dd if=${bin} of=/tmp/ice_image.bin conv=notrunc 2>/dev/null
         flashrom -p linux_spi:dev=${SPI_DEV},spispeed=${SPI_SPEED} -w /tmp/ice_image.bin
+
+        # Release CRESET (high) — FPGA loads new bitstream from flash
+        if command -v raspi-gpio &>/dev/null; then
+            raspi-gpio set ${CRESET_PIN} op dh
+            sleep 0.2
+            # Check CDONE — goes high when configuration is complete
+            cdone=\$(raspi-gpio get ${CDONE_PIN} | grep -o 'level=[01]' | cut -d= -f2)
+            if [[ \"\$cdone\" == \"1\" ]]; then
+                echo 'CDONE high — FPGA configured successfully'
+            else
+                echo 'WARNING: CDONE low — FPGA may not have loaded bitstream'
+            fi
+        fi
     "
-    ok "Upload complete — power-cycle the board to boot the new bitstream"
+    ok "Upload complete"
 }
 
 do_build_upload() { do_build && do_upload; }
@@ -338,8 +360,10 @@ do_settings() {
         echo -e "  [2] Pi user    ${DIM}${PI_USER}${R}"
         echo -e "  [3] SPI device ${DIM}${SPI_DEV}${R}"
         echo -e "  [4] SPI speed  ${DIM}${SPI_SPEED} kHz${R}"
-        echo -e "  [5] UART device${DIM} ${UART_DEV:-/dev/ttyS0}${R}"
+        echo -e "  [5] UART device${DIM} ${UART_DEV:-/dev/ttyAMA0}${R}"
         echo -e "  [6] UART baud  ${DIM}${UART_BAUD:-1000000}${R}"
+        echo -e "  [7] CRESET pin ${DIM}GPIO ${CRESET_PIN}${R}"
+        echo -e "  [8] CDONE pin  ${DIM}GPIO ${CDONE_PIN}${R}"
         echo "  [b] back"
         hr
         local sub v
@@ -349,8 +373,10 @@ do_settings() {
             2) ask "Pi user [${PI_USER}]" v; [[ -n "$v" ]] && PI_USER="$v"; save; ok "Saved" ;;
             3) ask "SPI device [${SPI_DEV}]" v; [[ -n "$v" ]] && SPI_DEV="$v"; save; ok "Saved" ;;
             4) ask "SPI speed kHz [${SPI_SPEED}]" v; [[ -n "$v" ]] && SPI_SPEED="$v"; save; ok "Saved" ;;
-            5) ask "UART device [${UART_DEV:-/dev/ttyS0}]" v; [[ -n "$v" ]] && UART_DEV="$v"; save; ok "Saved" ;;
+            5) ask "UART device [${UART_DEV:-/dev/ttyAMA0}]" v; [[ -n "$v" ]] && UART_DEV="$v"; save; ok "Saved" ;;
             6) ask "UART baud [${UART_BAUD:-1000000}]" v; [[ -n "$v" ]] && UART_BAUD="$v"; save; ok "Saved" ;;
+            7) ask "CRESET GPIO pin [${CRESET_PIN}]" v; [[ -n "$v" ]] && CRESET_PIN="$v"; save; ok "Saved" ;;
+            8) ask "CDONE GPIO pin [${CDONE_PIN}]" v; [[ -n "$v" ]] && CDONE_PIN="$v"; save; ok "Saved" ;;
             b|B) return ;;
             *) err "Unknown option" ;;
         esac
